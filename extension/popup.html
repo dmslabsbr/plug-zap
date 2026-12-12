@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Plug Zap</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="leitura.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><strong>Plug Zap</strong><span id="origem">WhatsApp Web</span></div>
+    <button id="acao">Ler conversas</button>
+  </header>
+  <p id="aviso" role="status">Escolha uma lista no WhatsApp Web e clique em Ler conversas. Mantenha este painel aberto durante a leitura.</p>
+  <main hidden>
+    <div class="filtros">
+      <input type="search" id="busca" aria-label="Buscar nome ou etiqueta" placeholder="Nome ou etiqueta">
+      <select id="filtro" aria-label="Filtrar por mensagens não lidas">
+        <option value="todas">Todas</option>
+        <option value="pendentes">Não lidas</option>
+        <option value="mais100">Mais de 100</option>
+      </select>
+    </div>
+    <div id="total" aria-live="polite"></div>
+    <div class="lista">
+      <table>
+        <thead><tr><th>Conversa</th><th>Não lidas</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="vazio" hidden>Nenhuma conversa com esses filtros.</p>
+    </div>
+  </main>
+  <footer>Processamento local · Dados descartados ao fechar</footer>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Plug Zap",
+  "version": "0.1.0",
+  "description": "Consulte nomes, etiquetas e mensagens não lidas da lista aberta no WhatsApp Web.",
+  "action": {
+    "default_title": "Plug Zap • Conversas",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["activeTab", "scripting"]
+}
