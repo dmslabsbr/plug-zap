@@ -1,8 +1,8 @@
-# Plug Zap
+# <img src="extension/icons/plug-zap-48.png" width="36" alt=""> Plug Zap
 
 [English](readme.md) · Português (Brasil)
 
-O Plug Zap é uma extensão do Chrome para consultar as mensagens não lidas da lista aberta no [WhatsApp Web](https://web.whatsapp.com/). A tabela permite pesquisar conversas e mostra os nomes, as etiquetas visíveis e os contadores de não lidas. Você pode usá-la com contas pessoais e do WhatsApp Business.
+O Plug Zap é uma extensão independente do Chrome para localizar, abrir e limpar conversas selecionadas no [WhatsApp Web](https://web.whatsapp.com/). A tabela permite pesquisar conversas e mostra os nomes, as etiquetas visíveis e os contadores de não lidas. Você pode usá-la com contas pessoais e do WhatsApp Business.
 
 A extensão roda localmente com Manifest V3, HTML, CSS e JavaScript. Dispensa compilação, dependências externas, servidor e serviços de IA.
 
@@ -11,6 +11,9 @@ A extensão roda localmente com Manifest V3, HTML, CSS e JavaScript. Dispensa co
 1. Abra `chrome://extensions/` e ative o **Modo do desenvolvedor**.
 2. Clique em **Carregar sem compactação** e selecione a [pasta extension](extension/) que contém o arquivo `manifest.json`.
 3. Abra o WhatsApp Web e entre na sua conta, se necessário.
+4. Para deixar o ícone na barra do Chrome, abra o menu **Extensões** e clique no alfinete ao lado de **Plug Zap**.
+
+Se já usa uma versão local, recarregue o Plug Zap em `chrome://extensions/` depois de atualizar os arquivos.
 
 ## Como encontrar conversas com mensagens não lidas
 
@@ -34,6 +37,20 @@ O Plug Zap busca o número exato de mensagens não lidas no texto de acessibilid
 
 A leitura tem limite de 45 segundos. O aviso **Leitura parcial** aparece quando a extensão para antes de chegar ao fim ou detecta uma lacuna. Aguarde a lista se estabilizar e clique em **Atualizar**. Mudanças na interface do WhatsApp Web também podem afetar a leitura.
 
+## Como abrir ou limpar conversas
+
+Clique no **nome** para abrir a conversa na aba do WhatsApp. Isso pode marcar mensagens como lidas. Para selecionar sem abrir, use a **caixa de seleção** ao lado do nome.
+
+1. Marque uma ou mais conversas. A caixa no cabeçalho seleciona todas as conversas disponíveis no filtro atual. Alterar a busca, mudar o filtro ou atualizar a lista desfaz a seleção.
+2. Clique em **Limpar conversas** e confira os nomes. Escolha **Cancelar** para voltar ou **Confirmar limpeza** para prosseguir.
+3. Mantenha o painel aberto até o fim e confira o resultado. A extensão processa uma conversa por vez e atualiza a lista.
+
+**A limpeza pode ser irreversível.** Ela apaga também mensagens já lidas, preserva as favoritas e mantém você nos grupos. O filtro de não lidas seleciona conversas inteiras. A extensão não oferece uma opção de desfazer.
+
+A limpeza fica bloqueada para nomes repetidos na lista e para leituras parciais. O Plug Zap interrompe o lote se detectar uma mudança de posição, se o nome divergir na confirmação, se não conseguir verificar **Manter mensagens favoritas** ou se faltar a confirmação do WhatsApp. As limpezas já concluídas permanecem válidas. Se houver interrupção, confira a última conversa no WhatsApp antes de tentar de novo.
+
 ## Permissões e privacidade
 
-O Chrome concede acesso temporário à aba ativa por meio da permissão `activeTab`. O Plug Zap usa a permissão `scripting` para ler a lista em `web.whatsapp.com`. Ele mantém as conversas fechadas e guarda os resultados na memória do painel até você fechá-lo. A extensão não envia mensagens, apaga históricos ou transmite os resultados a um servidor.
+O Chrome concede acesso temporário à aba ativa por meio de `activeTab`. O Plug Zap usa `scripting` para consultar a interface de `web.whatsapp.com` e executar as ações solicitadas. A leitura da lista mantém as conversas fechadas. O painel mantém os resultados na memória até ser fechado. Consulte a [política de privacidade](privacy.md#português-brasil).
+
+Projeto independente, sem vínculo com o WhatsApp ou a Meta. Os controles dependem da interface do WhatsApp Web em português ou inglês e podem mudar. Teste a limpeza com uma conversa descartável antes de usar em lote.

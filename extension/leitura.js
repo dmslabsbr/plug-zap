@@ -1,5 +1,5 @@
 // O Chrome executa esta função isoladamente na aba autorizada pelo usuário.
-async function lerConversas() {
+async function executarNaLista(operacao, destino) {
   if (location.origin !== 'https://web.whatsapp.com') {
     return { erro: 'Abra o WhatsApp Web para ler as conversas.' };
   }
@@ -47,6 +47,143 @@ async function lerConversas() {
     return textos.some(t => /^(?:não lid[ao]|unread|mensagens? não lidas?|marcada como não lida)/i.test(t)) ? '?' : '0';
   }
 
+  function identificar(linha) {
+    // Algumas comunidades também aninham o selo na célula de título.
+    const cabecalho = linha.querySelector('[role="gridcell"] [role="gridcell"] [title]')
+      ?.closest('[role="gridcell"]') || linha.querySelector('[role="gridcell"]');
+    const titulo = cabecalho?.querySelector('[title]');
+    const nome = titulo?.title?.trim();
+    const y = linha.getBoundingClientRect().top - lista.getBoundingClientRect().top;
+    return { linha, cabecalho, titulo, nome, posicao: Math.round(y + lista.scrollTop) };
+  }
+
+  async function esperar(ler, falha, limite = 4000) {
+    const fim = Date.now() + limite;
+    do {
+      const resultado = ler();
+      if (resultado) return resultado;
+      await aguardar(90);
+    } while (Date.now() < fim);
+    throw Error(falha);
+  }
+
+  function visiveis(raiz, seletor) {
+    return [...raiz.querySelectorAll(seletor)].filter(el =>
+      el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+  }
+
+  function unico(raiz, seletor, padrao) {
+    const opcoes = visiveis(raiz, seletor).filter(el =>
+      padrao.test((el.getAttribute('aria-label') || el.innerText || '').trim()));
+    return opcoes.length === 1 ? opcoes[0] : null;
+  }
+
+  // O WhatsApp pode desenhar emojis como imagens no título da confirmação.
+  function textoComEmojis(el) {
+    const copia = el.cloneNode(true);
+    for (const img of copia.querySelectorAll('img')) img.replaceWith(img.alt);
+    return copia.textContent.normalize('NFC').replace(/\s+/g, ' ').trim();
+  }
+
+  function mesmoNome(texto) {
+    return texto === destino.nome.normalize('NFC').replace(/\s+/g, ' ').trim();
+  }
+
+  function localizar() {
+    if (!lista.isConnected || !painel.isConnected) return null;
+    const candidatas = visiveis(lista, seletor).map(identificar)
+      .filter(item => item.nome === destino.nome);
+    if (operacao === 'limpar' && candidatas.length !== 1) return null;
+    return candidatas.find(item => Math.abs(item.posicao - destino.posicao) <= 2);
+  }
+
+  async function encontrarConversa() {
+    if (destino.arquivo !== arquivo || !Number.isFinite(destino.posicao)) {
+      throw Error('A lista mudou. Clique em Atualizar.');
+    }
+    const deslocamento = lista === painel ? 0 :
+      lista.getBoundingClientRect().top - painel.getBoundingClientRect().top + painel.scrollTop;
+    mover(Math.max(0, destino.posicao + deslocamento - painel.clientHeight / 2));
+    await aguardar(180);
+    return esperar(localizar, 'A conversa mudou de posição. Atualize e selecione novamente.');
+  }
+
+  function enviarMouse(el, tipo, botao = 0) {
+    const caixa = el.getBoundingClientRect();
+    el.dispatchEvent(new MouseEvent(tipo, {
+      bubbles: true, cancelable: true, view: window, button: botao,
+      clientX: caixa.left + caixa.width / 2, clientY: caixa.top + caixa.height / 2
+    }));
+  }
+
+  async function abrir(item) {
+    enviarMouse(item.titulo, 'mousedown');
+    enviarMouse(item.titulo, 'mouseup');
+    item.titulo.click();
+    await esperar(() => {
+      const cabecalho = document.querySelector('#main header');
+      if (!cabecalho) return false;
+      if ([...cabecalho.querySelectorAll('[title]')].some(el => el.title === destino.nome)) return true;
+      return [...cabecalho.querySelectorAll('span, [dir="auto"]')].some(el => mesmoNome(textoComEmojis(el)));
+    }, 'Confira no WhatsApp se a conversa abriu.', 6500);
+    return { aberta: true };
+  }
+
+  const nomeLimpar = /^(Limpar conversa|Clear chat)$/i;
+  const nomeManter = /^(Manter mensagens favoritas|Keep starred messages)$/i;
+  const dialogos = () => visiveis(document, '[role="alertdialog"], [role="dialog"]');
+  function conferirDialogo(dialogo) {
+    const titulo = dialogo.querySelector('h1, h2, [role="heading"]');
+    if (!titulo || !dialogo.isConnected || dialogos().length !== 1) return false;
+    const pergunta = textoComEmojis(titulo);
+    const trecho = pergunta.match(/^(?:Deseja limpar a conversa|Clear chat with|Clear chat|Clear) ["“](.+)["”]\?$/i);
+    return trecho && mesmoNome(trecho[1].trim());
+  }
+
+  function avisoDeSucesso() {
+    // Considere apenas avisos da interface, fora do histórico e da lista.
+    return [...document.querySelectorAll('span, div')].some(el =>
+      el.childElementCount === 0 && /^(Conversa limpa|Chat cleared)\.?$/i.test(el.textContent.trim()) &&
+      !el.closest('#main, #pane-side, [role="listitem"], [role="alertdialog"]') &&
+      el.getClientRects().length > 0);
+  }
+
+  async function limpar(item) {
+    if (dialogos().length || visiveis(document, '[role="menuitem"]').length) {
+      throw Error('Feche o menu ou diálogo do WhatsApp e tente novamente.');
+    }
+    await esperar(() => !avisoDeSucesso(), 'Aguarde o aviso anterior desaparecer.', 10000);
+    if (localizar()?.linha !== item.linha) throw Error('A lista mudou. Atualize antes de limpar.');
+    enviarMouse(item.titulo, 'contextmenu', 2);
+    const menu = await esperar(() => unico(document, '[role="menuitem"]', nomeLimpar),
+      'O comando Limpar conversa está indisponível.');
+    menu.click();
+    const dialogo = await esperar(() => dialogos().find(d => d.getAttribute('role') === 'alertdialog'),
+      'Confira a janela de confirmação no WhatsApp.');
+    let enviado = false;
+    try {
+      if (!conferirDialogo(dialogo)) throw Error('O título da confirmação não corresponde à conversa.');
+      const manter = unico(dialogo, '[role="switch"], [role="checkbox"]', nomeManter);
+      if (!manter || manter.disabled) throw Error('Não encontrei a opção de manter favoritas.');
+      if (manter.getAttribute('aria-checked') === 'false') manter.click();
+      const marcada = () => manter.isConnected && manter.getAttribute('aria-checked') === 'true';
+      await esperar(marcada, 'Não consegui confirmar a preservação das favoritas.');
+      const confirmar = unico(dialogo, 'button, [role="button"]', nomeLimpar);
+      if (!confirmar || confirmar.disabled || confirmar.getAttribute('aria-disabled') === 'true' ||
+          !conferirDialogo(dialogo) || !marcada() || !localizar()) {
+        throw Error('A conversa ou a confirmação mudou. A limpeza foi interrompida.');
+      }
+      enviado = true;
+      confirmar.click();
+      await esperar(avisoDeSucesso, 'Confira o resultado no WhatsApp antes de tentar novamente.', 15000);
+      await esperar(() => !dialogo.isConnected || !dialogo.getClientRects().length,
+        'O WhatsApp ainda está processando a limpeza.');
+      return { limpa: true };
+    } finally {
+      if (!enviado) unico(dialogo, 'button, [role="button"]', /^(Cancelar|Cancel)$/i)?.click();
+    }
+  }
+
   const coletadas = new Map();
   const estilo = getComputedStyle(lista);
   const inicio = parseFloat(estilo.paddingTop) + lista.clientTop;
@@ -58,26 +195,21 @@ async function lerConversas() {
   };
   function coletarTela() {
     if (!lista.isConnected || !painel.isConnected) throw Error('A lista mudou. Faça uma nova leitura.');
-    const topoLista = lista.getBoundingClientRect().top;
     let linhasVisiveis = 0;
     for (const linha of lista.querySelectorAll(seletor)) {
       const caixa = linha.getBoundingClientRect();
       if (!caixa.height) continue;
-      // Algumas comunidades também aninham o selo dentro da célula de título.
-      const cabecalho = linha.querySelector('[role="gridcell"] [role="gridcell"] [title]')
-        ?.closest('[role="gridcell"]') || linha.querySelector('[role="gridcell"]');
-      const nome = cabecalho?.querySelector('[title]')?.title?.trim();
+      const { cabecalho, nome, posicao } = identificar(linha);
       if (!nome) throw Error('O WhatsApp mudou o formato de uma linha. Tente novamente na lista principal.');
 
       // A posição na grade distingue inclusive conversas de mesmo nome.
-      const posicao = Math.round(caixa.top - topoLista + lista.scrollTop);
       const existente = coletadas.get(posicao);
       if (existente && existente.nome !== nome) throw Error('A ordem das conversas mudou. Atualize a lista.');
       const etiquetas = [...linha.querySelectorAll('[role="group"] [title]')]
         .map(el => el.title.trim()).filter(Boolean);
       coletadas.set(posicao, {
         nome, etiquetas, contador: lerContador(linha, cabecalho),
-        altura: Math.round(caixa.height)
+        posicao, arquivo, altura: Math.round(caixa.height)
       });
       linhasVisiveis++;
     }
@@ -88,6 +220,9 @@ async function lerConversas() {
   const aguardar = ms => new Promise(resolve => setTimeout(resolve, ms));
   const mover = posicao => painel.scrollTo({ top: posicao, behavior: 'instant' });
   try {
+    if (operacao === 'abrir') return await abrir(await encontrarConversa());
+    if (operacao === 'limpar') return await limpar(await encontrarConversa());
+    if (operacao !== 'ler') throw Error('Operação inválida.');
     mover(0);
     await aguardar(180);
     const limite = Date.now() + 45000;
@@ -123,6 +258,6 @@ async function lerConversas() {
   } catch (erro) {
     return { erro: erro.message };
   } finally {
-    if (painel.isConnected) mover(inicial);
+    if (operacao !== 'abrir' && painel.isConnected) mover(inicial);
   }
 }

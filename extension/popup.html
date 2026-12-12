@@ -9,10 +9,11 @@
 </head>
 <body>
   <header>
+    <img src="icons/plug-zap-48.png" width="38" height="38" alt="">
     <div><strong>Plug Zap</strong><span id="origem">WhatsApp Web</span></div>
     <button id="acao">Ler conversas</button>
   </header>
-  <p id="aviso" role="status">Escolha uma lista no WhatsApp Web e clique em Ler conversas. Mantenha este painel aberto durante a leitura.</p>
+  <p id="aviso" role="status">Clique em Ler conversas para consultar nomes, etiquetas e contagens da lista aberta no WhatsApp Web. Mantenha este painel aberto.</p>
   <main hidden>
     <div class="filtros">
       <input type="search" id="busca" aria-label="Buscar nome ou etiqueta" placeholder="Nome ou etiqueta">
@@ -25,12 +26,31 @@
     <div id="total" aria-live="polite"></div>
     <div class="lista">
       <table>
-        <thead><tr><th>Conversa</th><th>Não lidas</th></tr></thead>
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="todas" aria-label="Selecionar conversas disponíveis no filtro"></th>
+            <th>Conversa</th>
+            <th>Não lidas</th>
+          </tr>
+        </thead>
         <tbody></tbody>
       </table>
       <p id="vazio" hidden>Nenhuma conversa com esses filtros.</p>
     </div>
+    <div class="acoes">
+      <span id="selecao" aria-live="polite">Nenhuma selecionada</span>
+      <button id="limpar" class="perigo" disabled>Limpar conversas</button>
+    </div>
   </main>
-  <footer>Processamento local · Dados descartados ao fechar</footer>
+  <dialog aria-labelledby="pergunta">
+    <h2 id="pergunta">Limpar conversas?</h2>
+    <p>Isso apaga também as mensagens já lidas e pode ser irreversível. As mensagens favoritas serão mantidas.</p>
+    <ul id="nomes"></ul>
+    <div class="acoes">
+      <button id="cancelar" autofocus>Cancelar</button>
+      <button id="confirmar" class="perigo">Confirmar limpeza</button>
+    </div>
+  </dialog>
+  <footer>Processamento local · A lista fica na memória do painel</footer>
 </body>
 </html>

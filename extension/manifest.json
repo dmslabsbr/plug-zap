@@ -1,11 +1,28 @@
 {
   "manifest_version": 3,
   "name": "Plug Zap",
-  "version": "0.1.0",
-  "description": "Consulte nomes, etiquetas e mensagens não lidas da lista aberta no WhatsApp Web.",
+  "version": "0.2.0",
+  "description": "Consulte, abra e limpe conversas do WhatsApp Web, preservando as mensagens favoritas.",
   "action": {
     "default_title": "Plug Zap • Conversas",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/plug-zap-16.png",
+      "24": "icons/plug-zap-24.png",
+      "32": "icons/plug-zap-32.png",
+      "48": "icons/plug-zap-48.png"
+    }
   },
-  "permissions": ["activeTab", "scripting"]
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "icons": {
+    "16": "icons/plug-zap-16.png",
+    "24": "icons/plug-zap-24.png",
+    "32": "icons/plug-zap-32.png",
+    "48": "icons/plug-zap-48.png",
+    "64": "icons/plug-zap-64.png",
+    "128": "icons/plug-zap-128.png"
+  }
 }
