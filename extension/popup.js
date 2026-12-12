@@ -30,6 +30,8 @@ function atualizarSelecao() {
   if (leitura?.parcial) selecao.textContent = 'Leitura incompleta';
 }
 
+const tipos = { grupo: 'Grupo', individual: 'Individual', canal: 'Canal', incerto: 'A confirmar' };
+
 function preencherLinha(linha, conversa) {
   const caixa = document.createElement('input');
   caixa.type = 'checkbox';
@@ -49,11 +51,14 @@ function preencherLinha(linha, conversa) {
   abrir.textContent = conversa.nome;
   abrir.title = 'Abrir conversa no WhatsApp';
   abrir.addEventListener('click', () => abrirConversa(conversa));
-  if (conversa.etiquetas.length) {
-    const legenda = document.createElement('small');
-    legenda.textContent = conversa.etiquetas.join(' · ');
-    abrir.append(legenda);
-  }
+  const legenda = document.createElement('small');
+  const tag = document.createElement('span');
+  tag.className = 'tipo ' + conversa.tipo;
+  tag.textContent = tipos[conversa.tipo];
+  if (conversa.tipo === 'incerto') tag.title = 'Tipo não identificado pela lista do WhatsApp.';
+  legenda.append(tag);
+  if (conversa.etiquetas.length) legenda.append(' ', conversa.etiquetas.join(' · '));
+  abrir.append(legenda);
   linha.insertCell().append(abrir);
 }
 
@@ -201,8 +206,8 @@ async function atualizar(resumo = '') {
       await chrome.tabs.create({ url: 'https://web.whatsapp.com/' });
       return;
     }
-    acao.textContent = 'Lendo…';
-    status('Lendo a lista. Mantenha o painel aberto até terminar.');
+    acao.textContent = 'Listando…';
+    status('Listando conversas e conferindo os filtros do WhatsApp. Mantenha o painel aberto até terminar.');
     const [execucao] = await chrome.scripting.executeScript({
       target: { tabId: aba.id }, func: executarNaLista, args: ['ler']
     });
@@ -220,6 +225,7 @@ async function atualizar(resumo = '') {
     }
     for (const conversa of conversas) {
       conversa.repetida = quantidades.get(normalizar(conversa.nome)) > 1;
+      if (conversa.repetida) conversa.tipo = 'incerto';
     }
     origem.textContent = dados.origem;
     status(dados.parcial ? 'Leitura parcial. Atualize para tentar incluir os trechos que faltam.' : '');

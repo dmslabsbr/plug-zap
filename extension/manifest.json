@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Plug Zap",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Consulte, abra e limpe conversas do WhatsApp Web, preservando as mensagens favoritas.",
   "action": {
     "default_title": "Plug Zap • Conversas",

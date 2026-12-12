@@ -20,7 +20,7 @@ If you already use a local copy, reload Plug Zap at `chrome://extensions/` after
 The extension’s controls are in Brazilian Portuguese.
 
 1. In WhatsApp Web, choose the list you want to scan, such as **All**, **Groups** or **Archived**.
-2. Open **Plug Zap** from Chrome’s Extensions menu and click **Ler conversas** (Scan chats). Keep the popup open while it scrolls through the list. It restores the original scroll position when it finishes.
+2. Open **Plug Zap** from Chrome’s Extensions menu and click **Listar conversas** (List chats). Keep the popup open while it scrolls through the list. It restores the original scroll position when it finishes.
 3. Search by chat name or label. Search ignores case and accents. The totals reflect the filtered results.
 
 | Filter | Chats shown |
@@ -31,11 +31,21 @@ The extension’s controls are in Brazilian Portuguese.
 
 To find busy groups, select **Groups** in WhatsApp Web before scanning, then choose **Mais de 100** in Plug Zap. To check archived chats, open **Archived** and run a separate scan.
 
+## Chat type
+
+The badge below each name appears alongside any WhatsApp Business labels. In **All**, **Unread** and **Favorites**, Plug Zap briefly checks **Groups** and **Channels** when available, then restores the original filter. Listing chats does not open them or use the mark-as-read or mark-as-unread commands.
+
+- **Grupo** (Group) or **Canal** (Channel) indicates a match in the corresponding WhatsApp list.
+- **Individual** (Direct chat) is inferred by exclusion after scanning the available filters in full. Changes during the scan may affect classification.
+- **A confirmar** (Unconfirmed) indicates insufficient information, for example in **Archived**, custom lists, duplicate names or incomplete filters.
+
+To limit clearing to groups, choose **Groups** in WhatsApp itself before listing. Review the names before confirming.
+
 ## Reading the results
 
 Plug Zap looks for the exact unread count in the page’s Portuguese or English accessibility text. If WhatsApp displays **999+** but provides an exact count there, the table shows that number. If only **999+** is available, the total includes at least 1,000 messages. A **?** indicates an unread marker with no visible count. In either case, **pelo menos** means the total is a lower bound.
 
-The scan has a 45-second time limit. If **Leitura parcial** appears, the scan stopped early or detected a gap. Wait for the list to settle and click **Atualizar** (Refresh). Changes to WhatsApp Web’s layout may also affect detection.
+Each list scan has a 45-second time limit. If **Leitura parcial** appears, the scan stopped early or detected a gap. Wait for the list to settle and click **Atualizar** (Refresh). Changes to WhatsApp Web’s layout may also affect detection.
 
 ## Open or clear chats
 

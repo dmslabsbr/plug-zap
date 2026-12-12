@@ -111,3 +111,22 @@ dialog p, dialog .acoes { padding: 0; }
 dialog ul { padding: 0 8px 0 22px; max-height: 145px; overflow: auto; overflow-wrap: anywhere; }
 dialog li { padding: 3px 0; }
 #cancelar { background: var(--tom); color: var(--texto); }
+
+.tipo {
+  display: inline-block;
+  margin-right: 3px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 10px;
+  color: var(--suave);
+  background: var(--linha);
+}
+.tipo.grupo { color: #075843; background: #d8f5e8; }
+.tipo.individual { color: #204b91; background: #e1edff; }
+.tipo.canal { color: #66409b; background: #f0e7ff; }
+@media (prefers-color-scheme: dark) {
+  .tipo.grupo { color: #9ce8ce; background: #174c40; }
+  .tipo.individual { color: #bfdaff; background: #233f63; }
+  .tipo.canal { color: #e0c8ff; background: #463362; }
+}

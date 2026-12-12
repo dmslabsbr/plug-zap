@@ -8,6 +8,87 @@ async function executarNaLista(operacao, destino) {
   const grade = lateral?.querySelector('[role="grid"]');
   const arquivo = [...document.querySelectorAll('h1, h2, [role="heading"]')]
     .some(h => h.offsetWidth && /^(arquivadas|archived)$/i.test(h.innerText.trim()));
+  // Consulte apenas os filtros nativos, sem abrir chats ou examinar as mensagens.
+  // A grade pode ser recriada após cada troca. A última coleta usa a lista original.
+  async function listarComTipos() {
+    const filtros = () => document.querySelector(
+      '[role="group"][aria-label="Filtros de conversas"], [role="group"][aria-label="Chat filters"]'
+    );
+    const botoes = () => [...(filtros()?.querySelectorAll('button[aria-pressed]') || [])]
+      .filter(b => b.getClientRects().length && b.innerText.trim());
+    const rotulo = b => (b?.querySelector('[title]')?.title || b?.innerText || '')
+      .replace(/\s+[\d.,]+\+?$/, '').trim().toLowerCase();
+    const ativo = () => rotulo(botoes().find(b => b.getAttribute('aria-pressed') === 'true'));
+    const original = ativo();
+    const grupos = /^(grupos|groups)$/;
+    const canais = /^(canais|channels)$/;
+    const buscar = re => botoes().find(b => re.test(rotulo(b)));
+    const padrao = /^(tudo|all|favoritas|favorites|favourites|não lidas|unread)$/;
+    const podeComparar = !arquivo && grade && padrao.test(original) && buscar(grupos);
+    const posicao = lateral?.scrollTop;
+    const indice = new Map();
+    let completa = false;
+
+    async function trocar(botao) {
+      const nome = rotulo(botao);
+      if (!nome) throw Error('Filtro indisponível.');
+      botao.click();
+      await aguardar(300);
+      await esperar(() => ativo() === nome, 'O filtro não foi aplicado.', 2000);
+      await aguardar(120);
+    }
+
+    async function indexar(botao, tipo) {
+      const nome = rotulo(botao);
+      await trocar(botao);
+      const vazia = () => [...document.querySelectorAll('#pane-side h2, #pane-side [role="heading"]')]
+        .some(h => h.offsetWidth && /^(nenhum grupo|nenhum canal|no groups|no channels)$/i.test(h.innerText.trim()));
+      if (vazia()) return true;
+      const dados = await executarNaLista('indice');
+      if (ativo() !== nome || !dados.conversas) return false;
+      for (const item of dados.conversas) {
+        indice.set(item.nome, indice.has(item.nome) ? 'incerto' : tipo);
+      }
+      return !dados.parcial;
+    }
+
+    if (podeComparar) {
+      try {
+        completa = await indexar(buscar(grupos), 'grupo');
+        const botaoCanais = buscar(canais);
+        if (botaoCanais && grupos.test(ativo())) {
+          const todosCanais = await indexar(botaoCanais, 'canal');
+          completa = completa && todosCanais;
+        }
+      } catch {
+        completa = false;
+      } finally {
+        try {
+          if (ativo() !== original) await trocar(botoes().find(b => rotulo(b) === original));
+          const painelOriginal = document.querySelector('#pane-side');
+          painelOriginal?.scrollTo({ top: posicao, behavior: 'instant' });
+          await aguardar(160);
+        } catch {
+          return { erro: 'Volte ao filtro original no WhatsApp e atualize a lista.' };
+        }
+      }
+    }
+
+    const dados = await executarNaLista('coletar');
+    if (!dados.conversas) return dados;
+    if (!arquivo && original !== ativo()) return { erro: 'O filtro mudou. Atualize a lista.' };
+    for (const item of dados.conversas) {
+      if (arquivo) item.tipo = 'incerto';
+      else if (grupos.test(original)) item.tipo = 'grupo';
+      else if (canais.test(original)) item.tipo = 'canal';
+      else item.tipo = indice.get(item.nome) || (completa && !dados.parcial ? 'individual' : 'incerto');
+    }
+    return dados;
+  }
+
+  const aguardar = ms => new Promise(resolve => setTimeout(resolve, ms));
+  if (operacao === 'ler') return listarComTipos();
+
   const seletor = arquivo ? '[role="listitem"]' : '[role="row"]';
   const primeiro = arquivo
     ? [...document.querySelectorAll(seletor)].find(el =>
@@ -205,6 +286,11 @@ async function executarNaLista(operacao, destino) {
       // A posição na grade distingue inclusive conversas de mesmo nome.
       const existente = coletadas.get(posicao);
       if (existente && existente.nome !== nome) throw Error('A ordem das conversas mudou. Atualize a lista.');
+      if (operacao === 'indice') {
+        coletadas.set(posicao, { nome, altura: Math.round(caixa.height) });
+        linhasVisiveis++;
+        continue;
+      }
       const etiquetas = [...linha.querySelectorAll('[role="group"] [title]')]
         .map(el => el.title.trim()).filter(Boolean);
       coletadas.set(posicao, {
@@ -217,12 +303,11 @@ async function executarNaLista(operacao, destino) {
   }
 
   const inicial = painel.scrollTop;
-  const aguardar = ms => new Promise(resolve => setTimeout(resolve, ms));
   const mover = posicao => painel.scrollTo({ top: posicao, behavior: 'instant' });
   try {
     if (operacao === 'abrir') return await abrir(await encontrarConversa());
     if (operacao === 'limpar') return await limpar(await encontrarConversa());
-    if (operacao !== 'ler') throw Error('Operação inválida.');
+    if (!['coletar', 'indice'].includes(operacao)) throw Error('Operação inválida.');
     mover(0);
     await aguardar(180);
     const limite = Date.now() + 45000;
